@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Кодът на ИЗХОДА - Класна стая</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+        
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+        
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-purple: #bc13fe;
+            --neon-green: #0aff0a;
+            --neon-red: #ff003c;
+            --neon-yellow: #ffee00;
+            --dark-bg: #050508;
+            --panel-bg: rgba(10, 15, 30, 0.98);
+        }
+
+        html, body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--dark-bg);
+            color: #fff;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .matrix-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            opacity: 0.08;
+            background: 
+                linear-gradient(90deg, transparent 50%, rgba(0, 243, 255, 0.02) 50%),
+                linear-gradient(rgba(0, 243, 255, 0.02) 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            padding: 10px;
+            padding-bottom: 100px;
+        }
+
+        .game-header {
+            text-align: center;
+            padding: 15px 10px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid;
+        }
+
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            text-shadow: 0 0 15px currentColor;
+            letter-spacing: 2px;
+            line-height: 1.2;
+        }
+
+        .level-indicator {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            margin-top: 8px;
+            opacity: 0.8;
+        }
+
+        .level-1 { --level-color: var(--neon-blue); --level-glow: rgba(0, 243, 255, 0.3); }
+        .level-2 { --level-color: var(--neon-purple); --level-glow: rgba(188, 19, 254, 0.3); }
+        .level-3 { --level-color: var(--neon-green); --level-glow: rgba(10, 255, 10, 0.3); }
+
+        .level-1 .game-header { border-color: var(--neon-blue); }
+        .level-2 .game-header { border-color: var(--neon-purple); }
+        .level-3 .game-header { border-color: var(--neon-green); }
+
+        .level-1 .game-title { color: var(--neon-blue); }
+        .level-2 .game-title { color: var(--neon-purple); }
+        .level-3 .game-title { color: var(--neon-green); }
+
+        /* Global Timer Bar */
+        .global-timer {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 0, 60, 0.3);
+            z-index: 100;
+        }
+
+        .global-timer-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--neon-green), var(--neon-yellow), var(--neon-red));
+            transition: width 1s linear;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .global-timer-text {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            color: var(--neon-yellow);
+            z-index: 101;
+            border: 1px solid var(--neon-yellow);
+        }
+
+        .hud {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .hud-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--level-color, var(--neon-blue));
+            border-radius: 8px;
+            padding: 10px 5px;
+            text-align: center;
+            box-shadow: 0 0 10px var(--level-glow, rgba(0, 243, 255, 0.1));
+        }
+
+        .hud-label {
+            font-size: 0.65rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 3px;
+        }
+
+        .hud-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--level-color, var(--neon-blue));
+            text-shadow: 0 0 8px currentColor;
+        }
+
+        .game-area {
+            background: var(--panel-bg);
+            border: 2px solid var(--level-color, var(--neon-blue));
+            border-radius: 12px;
+            padding: 20px 15px;
+            box-shadow: 0 0 20px var(--level-glow, rgba(0, 0, 0, 0.3));
+        }
+
+        .screen { 
+            display: none; 
+            animation: fadeIn 0.4s; 
+            width: 100%;
+            min-height: calc(100vh - 20px);
+            padding-top: 30px;
+        }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Leaderboard */
+        .leaderboard {
+            position: fixed;
+            top: 50px;
+            right: 10px;
+            width: 150px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid var(--neon-yellow);
+            border-radius: 10px;
+            padding: 10px;
+            z-index: 50;
+            font-size: 0.8rem;
+        }
+
+        .leaderboard-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-yellow);
+            text-align: center;
+            margin-bottom: 8px;
+            font-size: 0.7rem;
+        }
+
+        .leaderboard-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .leaderboard-item.me {
+            color: var(--neon-green);
+            font-weight: bold;
+        }
+
+        .scenario-box {
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 3px solid var(--level-color, var(--neon-blue));
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 0 8px 8px 0;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        .task-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.1rem;
+            color: var(--level-color, var(--neon-blue));
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            text-align: center;
+            letter-spacing: 1px;
+        }
+
+        .task-description {
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .task-description strong {
+            color: var(--level-color, var(--neon-blue));
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .task-input, .task-select {
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid var(--level-color, var(--neon-blue));
+            color: #fff;
+            padding: 15px;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.1rem;
+            width: 100%;
+            border-radius: 8px;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .task-select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 20px;
+            padding-right: 40px;
+        }
+
+        .task-input:focus, .task-select:focus {
+            outline: none;
+            box-shadow: 0 0 15px var(--level-glow, rgba(0, 243, 255, 0.3));
+        }
+
+        .btn {
+            background: transparent;
+            border: 2px solid var(--level-color, var(--neon-blue));
+            color: var(--level-color, var(--neon-blue));
+            padding: 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-radius: 10px;
+            transition: all 0.2s;
+            width: 100%;
+            -webkit-touch-callout: none;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+            filter: brightness(1.3);
+        }
+
+        .btn-success {
+            background: var(--level-color, var(--neon-blue));
+            color: #000;
+            border-color: var(--level-color, var(--neon-blue));
+            box-shadow: 0 0 20px var(--level-glow, rgba(0, 243, 255, 0.4));
+        }
+
+        .btn-key {
+            border-color: var(--neon-yellow);
+            color: var(--neon-yellow);
+            padding: 12px;
+            font-size: 0.85rem;
+            margin-top: 5px;
+        }
+
+        .feedback {
+            margin-top: 15px;
+            padding: 12px;
+            border-radius: 8px;
+            font-weight: 700;
+            text-align: center;
+            display: none;
+            font-size: 1rem;
+        }
+
+        .feedback.correct {
+            background: rgba(10, 255, 10, 0.2);
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            display: block;
+        }
+
+        .feedback.incorrect {
+            background: rgba(255, 0, 60, 0.2);
+            border: 2px solid var(--neon-red);
+            color: var(--neon-red);
+            display: block;
+        }
+
+        .progress-dots {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 25px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid var(--level-color, var(--neon-blue));
+        }
+
+        .dot.active {
+            background: var(--level-color, var(--neon-blue));
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        .dot.completed {
+            background: var(--neon-green);
+            border-color: var(--neon-green);
+        }
+
+        /* Login Screen */
+        .login-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: 50px;
+        }
+
+        .login-box {
+            background: var(--panel-bg);
+            border: 2px solid var(--neon-blue);
+            border-radius: 15px;
+            padding: 30px 20px;
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(0, 243, 255, 0.2);
+        }
+
+        .login-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            color: var(--neon-blue);
+            margin-bottom: 10px;
+            text-shadow: 0 0 15px currentColor;
+        }
+
+        .login-subtitle {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .login-input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 2px solid var(--neon-blue);
+            color: #fff;
+            padding: 15px;
+            font-size: 1.1rem;
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-family: 'Rajdhani', sans-serif;
+        }
+
+        .login-input:focus {
+            outline: none;
+            box-shadow: 0 0 15px rgba(0, 243, 255, 0.3);
+        }
+
+        .class-code-info {
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid var(--neon-blue);
+            border-radius: 8px;
+            padding: 15px;
+            margin: 20px 0;
+            font-size: 0.9rem;
+        }
+
+        .class-code {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            color: var(--neon-yellow);
+            margin-top: 5px;
+            letter-spacing: 3px;
+        }
+
+        .checkbox-group {
+            text-align: left;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .checkbox-item:active {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .checkbox-item.selected {
+            border-color: var(--level-color, var(--neon-blue));
+            background: rgba(0, 243, 255, 0.1);
+        }
+
+        .checkbox-item input {
+            display: none;
+        }
+
+        .checkbox-box {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--level-color, var(--neon-blue));
+            border-radius: 5px;
+            margin-right: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .checkbox-item.selected .checkbox-box {
+            background: var(--level-color, var(--neon-blue));
+        }
+
+        .checkbox-box::after {
+            content: '✓';
+            color: #000;
+            font-weight: bold;
+            opacity: 0;
+        }
+
+        .checkbox-item.selected .checkbox-box::after {
+            opacity: 1;
+        }
+
+        /* Final Screen */
+        #final-screen .game-header {
+            border-color: var(--neon-yellow);
+        }
+
+        #final-screen .game-title {
+            color: var(--neon-yellow);
+        }
+
+        .final-rating {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 5rem;
+            font-weight: 900;
+            margin: 20px 0;
+            text-shadow: 0 0 30px currentColor;
+        }
+
+        .final-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            margin-bottom: 25px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 12px 20px;
+            border: 2px solid;
+            display: inline-block;
+            border-radius: 8px;
+        }
+
+        .final-message {
+            font-size: 1rem;
+            line-height: 1.6;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 12px;
+            border: 2px solid;
+            margin-bottom: 25px;
+        }
+
+        .final-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid;
+        }
+
+        .stat-value {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.8rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            opacity: 0.8;
+        }
+
+        .waiting-screen {
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        .waiting-spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(0, 243, 255, 0.3);
+            border-top-color: var(--neon-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 30px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .cheat-modal {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.98);
+            z-index: 3000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .cheat-modal.active { display: flex; }
+
+        .cheat-box {
+            background: var(--panel-bg);
+            border: 2px solid var(--neon-yellow);
+            padding: 25px 20px;
+            border-radius: 12px;
+            width: 100%;
+            max-width: 300px;
+            text-align: center;
+        }
+
+        .cheat-title {
+            font-family: 'Orbitron', sans-serif;
+            color: var(--neon-yellow);
+            font-size: 1.3rem;
+            margin-bottom: 15px;
+        }
+
+        .cheat-warning {
+            color: var(--neon-red);
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+            padding: 10px;
+            border: 1px solid var(--neon-red);
+            border-radius: 5px;
+            background: rgba(255, 0, 60, 0.1);
+        }
+
+        .cheat-input {
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid var(--neon-yellow);
+            color: var(--neon-yellow);
+            padding: 15px;
+            font-size: 2rem;
+            text-align: center;
+            letter-spacing: 10px;
+            width: 100%;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .key-display {
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: rgba(0, 0, 0, 0.98);
+            border: 3px solid var(--neon-yellow);
+            padding: 30px 25px;
+            border-radius: 15px;
+            z-index: 2500;
+            text-align: center;
+            width: 90%;
+            max-width: 300px;
+            transition: transform 0.3s;
+        }
+
+        .key-display.active {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .key-answer {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2.5rem;
+            color: var(--neon-yellow);
+            text-shadow: 0 0 20px currentColor;
+            margin: 15px 0;
+            word-break: break-word;
+        }
+
+        .key-label {
+            font-size: 1rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .penalty-notice {
+            color: var(--neon-red);
+            font-size: 0.9rem;
+            margin: 15px 0;
+            padding: 10px;
+            border: 2px solid var(--neon-red);
+            border-radius: 8px;
+            background: rgba(255, 0, 60, 0.2);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            display: none;
+        }
+
+        .overlay.active { display: block; }
+
+        .hidden { display: none !important; }
+
+        @media (max-width: 768px) {
+            .game-title { font-size: 1.2rem; }
+            .hud { grid-template-columns: 1fr; }
+            .leaderboard { 
+                position: relative; 
+                top: 0; 
+                right: 0; 
+                width: 100%; 
+                margin-bottom: 15px;
+            }
+            .final-stats { grid-template-columns: 1fr 1fr; }
+            .final-rating { font-size: 4rem; }
+            .task-input, .task-select { min-width: 100%; }
+            .input-group { flex-direction: column; }
+            .key-answer { font-size: 2rem; }
+            .key-display { padding: 25px 20px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Global Timer Bar -->
+    <div class="global-timer" id="global-timer">
+        <div class="global-timer-fill" id="timer-fill" style="width: 100%;"></div>
+    </div>
+    <div class="global-timer-text" id="global-timer-text">45:00</div>
+
+    <!-- Leaderboard -->
+    <div class="leaderboard hidden" id="leaderboard">
+        <div class="leaderboard-title">🏆 ТОП 5</div>
+        <div id="leaderboard-content">
+            <div class="leaderboard-item"><span>Зареждане...</span></div>
+        </div>
+    </div>
+
+    <div class="matrix-bg"></div>
+    
+    <!-- Cheat Modal -->
+    <div class="cheat-modal" id="cheat-modal">
+        <div class="cheat-box">
+            <div class="cheat-title">🔐 КОД</div>
+            <div class="cheat-warning">
+                ⚠️ -10 минути<br>⚠️ -500 точки
+            </div>
+            <input type="tel" class="cheat-input" id="cheat-code" maxlength="4" placeholder="****" pattern="[0-9]*" inputmode="numeric">
+            <button class="btn btn-key" onclick="checkCheatCode()" style="width: 100%; margin-bottom: 10px;">ОТВОРИ</button>
+            <button class="btn" onclick="closeCheatModal()" style="width: 100%; border-color: #666; color: #888;">ЗАТВОРИ</button>
+        </div>
+    </div>
+
+    <!-- Key Display -->
+    <div class="overlay" id="key-overlay" onclick="closeKeyDisplay()"></div>
+    <div class="key-display" id="key-display">
+        <div class="key-label">ОТГОВОРЪТ</div>
+        <div class="key-answer" id="key-answer-text">???</div>
+        <div class="penalty-notice">⏰ -10 мин | 📉 -500 т.</div>
+        <button class="btn btn-key" onclick="closeKeyDisplay()" style="width: 100%;">РАЗБРАХ</button>
+    </div>
+
+    <div class="container" id="main-container">
+        <!-- Login Screen -->
+        <div class="screen active login-screen" id="login-screen">
+            <div class="login-box">
+                <div class="login-title">КОДЪТ НА ИЗХОДА</div>
+                <div class="login-subtitle">Класна стая</div>
+                
+                <input type="text" class="login-input" id="student-name" placeholder="Твоето име..." maxlength="20">
+                <input type="text" class="login-input" id="student-class" placeholder="Клас (напр. 11а)..." maxlength="10">
+                
+                <div class="class-code-info">
+                    <div>Код на часа:</div>
+                    <div class="class-code" id="display-class-code">----</div>
+                </div>
+                
+                <input type="tel" class="login-input" id="class-code-input" placeholder="Въведи код..." maxlength="4" pattern="[0-9]*" inputmode="numeric" style="text-align: center; letter-spacing: 5px; font-family: 'Orbitron', sans-serif;">
+                
+                <button class="btn btn-success" onclick="joinGame()" style="margin-top: 10px;">ВЛЕЗ В ИГРАТА</button>
+            </div>
+        </div>
+
+        <!-- Waiting Screen -->
+        <div class="screen waiting-screen" id="waiting-screen">
+            <div class="login-box">
+                <div class="login-title">ГОТОВ СИ!</div>
+                <div class="login-subtitle">Изчаквай учителя да стартира...</div>
+                <div class="waiting-spinner"></div>
+                <div id="waiting-players">Играчи: 0</div>
+            </div>
+        </div>
+
+        <!-- Game Screens (generated dynamically based on variant) -->
+        <div id="game-screens"></div>
+
+        <!-- Final Screen -->
+        <div class="screen" id="final-screen">
+            <div class="game-header" style="border-color: var(--neon-yellow);">
+                <h1 class="game-title" style="color: var(--neon-yellow);">МИСИЯ ЗАВЪРШЕНА</h1>
+            </div>
+            
+            <div class="results-container" style="padding: 10px;">
+                <div class="final-rating" id="final-rating">D</div>
+                
+                <div class="final-title" id="final-title">БАНКРУТИРАЛ ХАКЕР</div>
+                
+                <div class="final-stats">
+                    <div class="stat-box" id="stat-box-1">
+                        <div class="stat-value" id="final-score">0</div>
+                        <div class="stat-label">Точки</div>
+                    </div>
+                    <div class="stat-box" id="stat-box-2">
+                        <div class="stat-value" id="final-time">00:00</div>
+                        <div class="stat-label">Време</div>
+                    </div>
+                    <div class="stat-box" id="stat-box-3">
+                        <div class="stat-value" id="final-accuracy">0%</div>
+                        <div class="stat-label">Точност</div>
+                    </div>
+                    <div class="stat-box" id="stat-box-4">
+                        <div class="stat-value" id="final-streak">0</div>
+                        <div class="stat-label">Поредни</div>
+                    </div>
+                </div>
+                
+                <div class="final-message" id="final-message">
+                    Протоколът е спрян, но на каква цена?
+                </div>
+                
+                <div id="final-rank" style="margin-bottom: 15px; font-size: 1.2rem; color: var(--neon-yellow);"></div>
+                
+                <button class="btn btn-success" onclick="location.reload()" style="padding: 18px 40px;">
+                    НОВА ИГРА
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // GAME SERVER (LocalStorage-based sync)
+        // ==========================================
+        
+        const SERVER = {
+            // Generate unique player ID
+            generateId: () => 'player_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9),
+            
+            // Get current game state
+            getGameState: () => {
+                return JSON.parse(localStorage.getItem('kodat_izhoda_game_state') || '{}');
+            },
+            
+            // Save game state
+            setGameState: (state) => {
+                localStorage.setItem('kodat_izhoda_game_state', JSON.stringify(state));
+            },
+            
+            // Get all players
+            getPlayers: () => {
+                return JSON.parse(localStorage.getItem('kodat_izhoda_players') || '[]');
+            },
+            
+            // Update player
+            updatePlayer: (player) => {
+                let players = SERVER.getPlayers();
+                const idx = players.findIndex(p => p.id === player.id);
+                if (idx >= 0) players[idx] = player;
+                else players.push(player);
+                localStorage.setItem('kodat_izhoda_players', JSON.stringify(players));
+            },
+            
+            // Clear all data (teacher only)
+            reset: () => {
+                localStorage.removeItem('kodat_izhoda_game_state');
+                localStorage.removeItem('kodat_izhoda_players');
+            }
+        };
+
+        // ==========================================
+        // QUESTION VARIANTS (3 versions of each task)
+        // ==========================================
+        
+        const QUESTION_VARIANTS = {
+            // Level 1 - Microeconomics
+            1: {
+                1: [ // Supply/Demand
+                    { q: "Цената е 800 ECO, бюджетът е 500 ECO. Предлагане: 100 бр., търсене: 300 бр. С колко увеличи предлагането, за да свалиш цената до 500?", a: 15000, hint: "300 ECO разлика × 50" },
+                    { q: "Цената е 900 ECO, бюджетът е 600 ECO. Предлагане: 150 бр., търсене: 350 бр. С колко увеличи предлагането, за да свалиш цената до 600?", a: 15000, hint: "300 ECO разлика × 50" },
+                    { q: "Цената е 700 ECO, бюджетът е 400 ECO. Предлагане: 80 бр., търсене: 280 бр. С колко увеличи предлагането, за да свалиш цената до 400?", a: 15000, hint: "300 ECO разлика × 50" }
+                ],
+                2: [ // Opportunity cost
+                    { q: "Скенер (200 ECO) дава инфо, Ускорител (200 ECO) пести 5 мин. Какво губиш ако вземеш Скенера?", options: ["200 ECO", "5 минути", "Нищо", "Ключа"], a: "time", aText: "5 минути" },
+                    { q: "Карта (150 ECO) показва пътя, Батерия (150 ECO) дава 100 енергия. Какво губиш ако вземеш Картата?", options: ["150 ECO", "100 енергия", "Нищо", "Времето"], a: "energy", aText: "100 енергия" },
+                    { q: "Компас (100 ECO) дава посока, Фенер (100 ECO) дава светлина. Какво губиш ако вземеш Компаса?", options: ["100 ECO", "Светлина", "Нищо", "Пътя"], a: "light", aText: "Светлина" }
+                ],
+                3: [ // Diminishing returns
+                    { q: "Батерии: 1-ва 100%, 2-ра 70%, 3-та 40%. Общо от 3×100 ед.?", a: 210 },
+                    { q: "Генератори: 1-ви 100%, 2-ри 60%, 3-ти 30%. Общо от 3×200 ед.?", a: 380 },
+                    { q: "Панели: 1-ви 100%, 2-ри 80%, 3-ти 50%. Общо от 3×50 ед.?", a: 115 }
+                ]
+            },
+            // Level 2 - Macroeconomics
+            2: {
+                1: [ // Monetary policy
+                    { q: "Инфлация 25%. Какво правиш с лихвения процент?", options: ["Повишавам", "Понижавам", "Запазвам"], a: "increase", aText: "Повишавам" },
+                    { q: "Инфлация 30%. Какво правиш с лихвения процент?", options: ["Повишавам", "Понижавам", "Запазвам"], a: "increase", aText: "Повишавам" },
+                    { q: "Инфлация 20%. Какво правиш с лихвения процент?", options: ["Повишавам", "Понижавам", "Запазвам"], a: "increase", aText: "Повишавам" }
+                ],
+                2: [ // GDP (same structure, different items)
+                    { 
+                        items: [
+                            { text: "Стомана (междинна)", value: "steel", correct: false },
+                            { text: "Автомобили (крайна)", value: "car", correct: true },
+                            { text: "Употребявани стоки", value: "secondhand", correct: false },
+                            { text: "Фризьорски услуги", value: "services", correct: true }
+                        ],
+                        correctAnswer: "Автомобили и Услуги"
+                    },
+                    {
+                        items: [
+                            { text: "Желязо (суровина)", value: "iron", correct: false },
+                            { text: "Телевизори (крайна)", value: "tv", correct: true },
+                            { text: "Стоки от борса", value: "stock", correct: false },
+                            { text: "Ресторантски услуги", value: "restaurant", correct: true }
+                        ],
+                        correctAnswer: "Телевизори и Ресторантски услуги"
+                    },
+                    {
+                        items: [
+                            { text: "Петрол (суровина)", value: "oil", correct: false },
+                            { text: "Телефони (крайна)", value: "phone", correct: true },
+                            { text: "Втора ръка техника", value: "used", correct: false },
+                            { text: "Транспортни услуги", value: "transport", correct: true }
+                        ],
+                        correctAnswer: "Телефони и Транспортни услуги"
+                    }
+                ],
+                3: [ // Fiscal policy
+                    { q: "Рецесия! Какво прави правителството?", options: ["↑ Разходи, ↓ Данъци", "↓ Разходи, ↑ Данъци", "↑ Разходи, ↑ Данъци", "↓ Разходи, ↓ Данъци"], a: "spend_tax", aText: "↑ Разходи, ↓ Данъци" },
+                    { q: "Безработица расте! Какво прави правителството?", options: ["↑ Разходи, ↓ Данъци", "↓ Разходи, ↑ Данъци", "↑ Разходи, ↑ Данъци", "↓ Разходи, ↓ Данъци"], a: "spend_tax", aText: "↑ Разходи, ↓ Данъци" },
+                    { q: "Икономиката се забавя! Какво прави правителството?", options: ["↑ Разходи, ↓ Данъци", "↓ Разходи, ↑ Данъци", "↑ Разходи, ↑ Данъци", "↓ Разходи, ↓ Данъци"], a: "spend_tax", aText: "↑ Разходи, ↓ Данъци" }
+                ]
+            },
+            // Level 3 - Global
+            3: {
+                1: [ // Comparative advantage
+                    { q: "Ти: 10 софтуер/ч или 5 хардуер/ч. Друг: 4 софтуер/ч или 8 хардуер/ч. Къде имаш предимство?", options: ["Софтуер", "Хардуер", "И двете", "Нищо"], a: "software", aText: "Софтуер" },
+                    { q: "Ти: 8 текстил/ч или 4 храна/ч. Друг: 3 текстил/ч или 9 храна/ч. Къде имаш предимство?", options: ["Текстил", "Храна", "И двете", "Нищо"], a: "textile", aText: "Текстил" },
+                    { q: "Ти: 12 метал/ч или 6 дърво/ч. Друг: 5 метал/ч или 10 дърво/ч. Къде имаш предимство?", options: ["Метал", "Дърво", "И двете", "Нищо"], a: "metal", aText: "Метал" }
+                ],
+                2: [ // FOREX
+                    { q: "Такса: 500 EUR. Курс: 1 ECO = 0.80 EUR. Колко ECO?", a: 625 },
+                    { q: "Такса: 400 USD. Курс: 1 ECO = 0.50 USD. Колко ECO?", a: 800 },
+                    { q: "Такса: 300 GBP. Курс: 1 ECO = 0.75 GBP. Колко ECO?", a: 400 }
+                ],
+                3: [ // Trade barriers
+                    { q: "Кое премахва мита и квоти?", options: ["Ембарго", "Квоти", "Свободна търговия", "Тарифен съюз"], a: "fta", aText: "Свободна търговия" },
+                    { q: "Кое позволява търговия без ограничения?", options: ["Ембарго", "Квоти", "Свободна търговия", "Тарифен съюз"], a: "fta", aText: "Свободна търговия" },
+                    { q: "Кое споразумение премахва бариерите?", options: ["Ембарго", "Квоти", "Свободна търговия", "Тарифен съюз"], a: "fta", aText: "Свободна търговия" }
+                ]
+            }
+        };
+
+        // ==========================================
+        // GAME STATE
+        // ==========================================
+        
+        let gameState = {
+            playerId: null,
+            playerName: '',
+            playerClass: '',
+            variant: 0, // 0, 1, or 2
+            score: 0,
+            timeRemaining: 2700,
+            currentLevel: 1,
+            currentTask: 1,
+            correctStreak: 0,
+            maxStreak: 0,
+            totalAttempts: 0,
+            correctAnswers: 0,
+            gameActive: false,
+            gameEnded: false,
+            cheatUsed: false,
+            syncInterval: null
+        };
+
+        // ==========================================
+        // INITIALIZATION
+        // ==========================================
+        
+        function init() {
+            // Check for existing game
+            const saved = localStorage.getItem('kodat_izhoda_player');
+            if (saved) {
+                const player = JSON.parse(saved);
+                gameState.playerId = player.id;
+                // Try to reconnect
+            }
+            
+            // Show class code from teacher
+            updateClassCode();
+            setInterval(updateClassCode, 2000);
+        }
+
+        function updateClassCode() {
+            const state = SERVER.getGameState();
+            if (state.classCode) {
+                document.getElementById('display-class-code').textContent = state.classCode;
+            }
+        }
+
+        // ==========================================
+        // JOIN GAME
+        // ==========================================
+        
+        function joinGame() {
+            const name = document.getElementById('student-name').value.trim();
+            const cls = document.getElementById('student-class').value.trim();
+            const code = document.getElementById('class-code-input').value.trim();
+            
+            if (!name || !cls) {
+                alert('Моля, въведи име и клас!');
+                return;
+            }
+            
+            const gameState_server = SERVER.getGameState();
+            if (code !== gameState_server.classCode) {
+                alert('Грешен код! Попитай учителя.');
+                return;
+            }
+            
+            // Assign random variant (0, 1, or 2)
+            gameState.variant = Math.floor(Math.random() * 3);
+            gameState.playerId = SERVER.generateId();
+            gameState.playerName = name;
+            gameState.playerClass = cls;
+            
+            // Save player
+            const player = {
+                id: gameState.playerId,
+                name: name,
+                class: cls,
+                variant: gameState.variant,
+                score: 0,
+                level: 1,
+                task: 1,
+                finished: false,
+                cheatUsed: false,
+                joinTime: Date.now()
+            };
+            SERVER.updatePlayer(player);
+            localStorage.setItem('kodat_izhoda_player', JSON.stringify({ id: gameState.playerId }));
+            
+            // Generate game screens for this variant
+            generateGameScreens();
+            
+            // Show waiting screen
+            document.getElementById('login-screen').classList.remove('active');
+            document.getElementById('waiting-screen').classList.add('active');
+            
+            // Start waiting loop
+            startWaitingLoop();
+        }
+
+        function startWaitingLoop() {
+            const checkInterval = setInterval(() => {
+                const state = SERVER.getGameState();
+                
+                // Update player count
+                const players = SERVER.getPlayers();
+                document.getElementById('waiting-players').textContent = `Играчи: ${players.length}`;
+                
+                // Check if game started
+                if (state.status === 'active' && !gameState.gameActive) {
+                    clearInterval(checkInterval);
+                    startGame(state.endTime);
+                }
+            }, 1000);
+        }
+
+        // ==========================================
+        // GENERATE GAME SCREENS
+        // ==========================================
+        
+        function generateGameScreens() {
+            const container = document.getElementById('game-screens');
+            const v = gameState.variant;
+            
+            // Generate all 9 screens (3 levels × 3 tasks)
+            for (let level = 1; level <= 3; level++) {
+                for (let task = 1; task <= 3; task++) {
+                    const screen = createTaskScreen(level, task, v);
+                    container.appendChild(screen);
+                }
+            }
+        }
+
+        function createTaskScreen(level, task, variant) {
+            const data = QUESTION_VARIANTS[level][task][variant];
+            const isGDP = level === 2 && task === 2;
+            
+            const div = document.createElement('div');
+            div.className = `screen level-${level}`;
+            div.id = `level${level}-task${task}`;
+            
+            let inputHTML = '';
+            if (isGDP) {
+                inputHTML = createGDPInputs(data.items);
+            } else if (data.options) {
+                inputHTML = createSelectInput(level, task, data.options);
+            } else {
+                inputHTML = createNumberInput(level, task);
+            }
+            
+            div.innerHTML = `
+                <div class="game-header">
+                    <h1 class="game-title">НИВО ${level}<br><span style="font-size: 0.7em;">${getLevelName(level)}</span></h1>
+                    <div class="level-indicator">${getLevelSubject(level)}</div>
+                </div>
+                
+                <div class="hud">
+                    <div class="hud-panel">
+                        <div class="hud-label">Време</div>
+                        <div class="hud-value timer-display">45:00</div>
+                    </div>
+                    <div class="hud-panel">
+                        <div class="hud-label">Точки</div>
+                        <div class="hud-value score-display">0</div>
+                    </div>
+                    <div class="hud-panel">
+                        <div class="hud-label">Задача</div>
+                        <div class="hud-value">${task}/3</div>
+                    </div>
+                </div>
+
+                <div class="game-area">
+                    <div class="scenario-box" style="${level > 1 ? `border-left-color: var(--neon-${level === 2 ? 'purple' : 'green'});` : ''}">
+                        ${getScenario(level)}
+                    </div>
+                    
+                    <div class="task-title">${getTaskTitle(level, task)}</div>
+                    <div class="task-description">
+                        ${data.q || data}
+                    </div>
+                    
+                    <div class="input-group">
+                        ${inputHTML}
+                    </div>
+                    
+                    <button class="btn btn-key" onclick="openCheatModal(${level}, ${task})">🔑 КЛЮЧ</button>
+                    
+                    <div class="feedback" id="feedback-${level}-${task}"></div>
+                    
+                    <div class="progress-dots">
+                        ${[1,2,3].map(t => `<div class="dot ${t === task ? 'active' : t < task ? 'completed' : ''}"></div>`).join('')}
+                    </div>
+                    
+                    ${task === 3 ? `
+                        <button class="btn btn-success hidden" id="next-${level}-${task}" onclick="${level < 3 ? `goToTask(${level + 1}, 1)` : 'endGame()'}" style="margin-top: 20px;">
+                            ${level < 3 ? `НИВО ${level + 1} →` : 'ДЕАКТИВИРАЙ! 🚨'}
+                        </button>
+                    ` : ''}
+                </div>
+            `;
+            
+            return div;
+        }
+
+        function createGDPInputs(items) {
+            return `<div class="checkbox-group">
+                ${items.map((item, i) => `
+                    <label class="checkbox-item" onclick="toggleCheckbox(this)">
+                        <input type="checkbox" class="gdp-check" value="${item.value}" data-correct="${item.correct}">
+                        <div class="checkbox-box"></div>
+                        <span>${item.text}</span>
+                    </label>
+                `).join('')}
+            </div>
+            <button class="btn btn-success" onclick="checkGDP()">ПРОВЕРИ</button>`;
+        }
+
+        function createSelectInput(level, task, options) {
+            const opts = options.map(o => `<option value="${typeof o === 'object' ? o.value || o : o}">${typeof o === 'object' ? o.text || o : o}</option>`).join('');
+            return `
+                <select class="task-select" id="input-${level}-${task}">
+                    <option value="">Избери...</option>
+                    ${opts}
+                </select>
+                <button class="btn btn-success" onclick="checkAnswer(${level}, ${task}, '${getCorrectAnswer(level, task)}')">ПРОВЕРИ</button>
+            `;
+        }
+
+        function createNumberInput(level, task) {
+            return `
+                <input type="tel" class="task-input" id="input-${level}-${task}" placeholder="Число..." pattern="[0-9]*" inputmode="numeric">
+                <button class="btn btn-success" onclick="checkAnswer(${level}, ${task}, ${getCorrectAnswer(level, task)})">ПРОВЕРИ</button>
+            `;
+        }
+
+        // Helper functions for content
+        function getLevelName(l) { return ['', 'ШЛЮЗЪТ НА ОСКЪДИЦАТА', 'СЪРВЪРНОТО ЯДРО', 'ГЛОБАЛНИЯТ ВЪЗЕЛ'][l]; }
+        function getLevelSubject(l) { return ['', 'МИКРОИКОНОМИКА', 'МАКРОИКОНОМИКА', 'ГЛОБАЛНА ИКОНОМИКА'][l]; }
+        function getScenario(l) { 
+            return ['', 
+                'Трябва да купиш "Ключ за достъп", но той е твърде скъп.', 
+                'Системата е в хаос. Хиперинфлация!',
+                'Трябва да изпратиш кода през международни сървъри.'
+            ][l]; 
+        }
+        function getTaskTitle(l, t) {
+            const titles = {
+                1: {1: 'РАВНОВЕСНА ЦЕНА', 2: 'АЛТЕРНАТИВЕН РАЗХОД', 3: 'НАМАЛЯВАЩА ПОЛЕЗНОСТ'},
+                2: {1: 'МОНЕТАРНА ПОЛИТИКА', 2: 'БВП БАЛАНС', 3: 'ФИСКАЛЕН СТИМУЛ'},
+                3: {1: 'СРАВНИТЕЛНО ПРЕДИМСТВО', 2: 'FOREX', 3: 'МИТА И КВОТИ'}
+            };
+            return titles[l][t];
+        }
+
+        function getCorrectAnswer(level, task) {
+            const data = QUESTION_VARIANTS[level][task][gameState.variant];
+            if (level === 2 && task === 2) return null; // GDP handled separately
+            return data.a !== undefined ? data.a : data;
+        }
+
+        // ==========================================
+        // GAME LOGIC
+        // ==========================================
+        
+        function startGame(endTime) {
+            gameState.gameActive = true;
+            gameState.endTime = endTime;
+            
+            document.getElementById('waiting-screen').classList.remove('active');
+            document.getElementById('level1-task1').classList.add('active');
+            document.getElementById('leaderboard').classList.remove('hidden');
+            
+            // Start timers
+            startGlobalTimer();
+            startSyncInterval();
+        }
+
+        function startGlobalTimer() {
+            const updateTimer = () => {
+                const now = Date.now();
+                const remaining = Math.max(0, gameState.endTime - now);
+                const total = 45 * 60 * 1000; // 45 minutes
+                const pct = (remaining / total) * 100;
+                
+                document.getElementById('timer-fill').style.width = pct + '%';
+                
+                const m = Math.floor(remaining / 60000);
+                const s = Math.floor((remaining % 60000) / 1000);
+                const text = `${m}:${s.toString().padStart(2, '0')}`;
+                document.getElementById('global-timer-text').textContent = text;
+                document.querySelectorAll('.timer-display').forEach(el => el.textContent = text);
+                
+                if (remaining <= 0) {
+                    endGame(true);
+                }
+            };
+            
+            updateTimer();
+            setInterval(updateTimer, 1000);
+        }
+
+        function startSyncInterval() {
+            // Update server with progress
+            gameState.syncInterval = setInterval(() => {
+                const player = SERVER.getPlayers().find(p => p.id === gameState.playerId);
+                if (player) {
+                    player.score = gameState.score;
+                    player.level = gameState.currentLevel;
+                    player.task = gameState.currentTask;
+                    player.finished = gameState.gameEnded;
+                    player.cheatUsed = gameState.cheatUsed;
+                    SERVER.updatePlayer(player);
+                }
+                updateLeaderboard();
+            }, 3000);
+        }
+
+        function updateLeaderboard() {
+            const players = SERVER.getPlayers()
+                .filter(p => !p.finished)
+                .sort((a, b) => b.score - a.score)
+                .slice(0, 5);
+            
+            const html = players.map((p, i) => `
+                <div class="leaderboard-item ${p.id === gameState.playerId ? 'me' : ''}">
+                    <span>${i + 1}. ${p.name.substr(0, 8)}</span>
+                    <span>${p.score}</span>
+                </div>
+            `).join('');
+            
+            document.getElementById('leaderboard-content').innerHTML = html || '<div class="leaderboard-item">Няма други</div>';
+        }
+
+        // ==========================================
+        // ANSWER HANDLING
+        // ==========================================
+        
+        function checkAnswer(level, task, correct) {
+            const input = document.getElementById(`input-${level}-${task}`);
+            const feedback = document.getElementById(`feedback-${level}-${task}`);
+            const value = input.value;
+            
+            gameState.totalAttempts++;
+            
+            let isCorrect = false;
+            if (typeof correct === 'number') {
+                isCorrect = parseInt(value) === correct;
+            } else {
+                isCorrect = value === correct;
+            }
+            
+            if (isCorrect) handleCorrect(level, task, feedback);
+            else handleWrong(feedback);
+        }
+
+        function checkGDP() {
+            const checks = document.querySelectorAll('.gdp-check');
+            const feedback = document.getElementById('feedback-2-2');
+            
+            // Get correct items for this variant
+            const items = QUESTION_VARIANTS[2][2][gameState.variant].items;
+            let allCorrect = true;
+            let anyChecked = false;
+            
+            checks.forEach((check, i) => {
+                const shouldBeChecked = items[i].correct;
+                if (check.checked) anyChecked = true;
+                if (check.checked !== shouldBeChecked) allCorrect = false;
+            });
+            
+            if (!anyChecked) {
+                feedback.textContent = "Избери поне едно!";
+                feedback.className = "feedback incorrect";
+                return;
+            }
+            
+            gameState.totalAttempts++;
+            
+            if (allCorrect) handleCorrect(2, 2, feedback);
+            else handleWrong(feedback);
+        }
+
+        function handleCorrect(level, task, feedback) {
+            feedback.textContent = "✓ ВЕРНО!";
+            feedback.className = "feedback correct";
+            
+            gameState.correctAnswers++;
+            gameState.correctStreak++;
+            if (gameState.correctStreak > gameState.maxStreak) gameState.maxStreak = gameState.correctStreak;
+            
+            let points = 1000;
+            if (gameState.correctStreak >= 3) points = Math.floor(points * 1.5);
+            gameState.score += points;
+            updateAllScores();
+            
+            // Disable inputs
+            const input = document.getElementById(`input-${level}-${task}`);
+            if (input) input.disabled = true;
+            
+            if (level === 2 && task === 2) {
+                document.querySelectorAll('.checkbox-item').forEach(el => {
+                    el.style.pointerEvents = 'none';
+                    el.style.opacity = '0.7';
+                });
+            }
+            
+            const btn = feedback.parentElement.querySelector('.btn-success');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = "ГОТОВО";
+            }
+            
+            setTimeout(() => {
+                if (task < 3) goToTask(level, task + 1);
+                else {
+                    const next = document.getElementById(`next-${level}-${task}`);
+                    if (next) next.classList.remove('hidden');
+                }
+            }, 1200);
+        }
+
+        function handleWrong(feedback) {
+            feedback.textContent = "✗ ГРЕШКА!";
+            feedback.className = "feedback incorrect";
+            gameState.correctStreak = 0;
+            gameState.score = Math.max(0, gameState.score - 200);
+            updateAllScores();
+            if (navigator.vibrate) navigator.vibrate(200);
+        }
+
+        function goToTask(level, task) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            const target = document.getElementById(`level${level}-task${task}`);
+            if (target) {
+                target.classList.add('active');
+                gameState.currentLevel = level;
+                gameState.currentTask = task;
+                window.scrollTo(0, 0);
+            }
+        }
+
+        function toggleCheckbox(label) {
+            label.classList.toggle('selected');
+            const checkbox = label.querySelector('input');
+            checkbox.checked = !checkbox.checked;
+        }
+
+        // ==========================================
+        // CHEAT SYSTEM
+        // ==========================================
+        
+        function openCheatModal(level, task) {
+            gameState.currentCheatLevel = level;
+            gameState.currentCheatTask = task;
+            document.getElementById('cheat-modal').classList.add('active');
+            document.getElementById('cheat-code').value = '';
+            setTimeout(() => document.getElementById('cheat-code').focus(), 100);
+        }
+
+        function closeCheatModal() {
+            document.getElementById('cheat-modal').classList.remove('active');
+        }
+
+        function checkCheatCode() {
+            const code = document.getElementById('cheat-code').value;
+            if (code === '1111') {
+                closeCheatModal();
+                applyCheatPenalty();
+                showKey();
+            } else {
+                alert('Грешен код!');
+            }
+        }
+
+        function applyCheatPenalty() {
+            // Reduce 10 minutes from remaining time
+            gameState.endTime -= 10 * 60 * 1000;
+            gameState.score = Math.max(0, gameState.score - 500);
+            gameState.cheatUsed = true;
+            updateAllScores();
+            if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+        }
+
+        function showKey() {
+            const data = QUESTION_VARIANTS[gameState.currentCheatLevel][gameState.currentCheatTask][gameState.variant];
+            let answerText;
+            
+            if (data.aText) answerText = data.aText;
+            else if (data.a !== undefined) answerText = data.a;
+            else if (data.correctAnswer) answerText = data.correctAnswer;
+            else answerText = data;
+            
+            document.getElementById('key-answer-text').textContent = answerText;
+            document.getElementById('key-overlay').classList.add('active');
+            document.getElementById('key-display').classList.add('active');
+        }
+
+        function closeKeyDisplay() {
+            document.getElementById('key-overlay').classList.remove('active');
+            document.getElementById('key-display').classList.remove('active');
+        }
+
+        function updateAllScores() {
+            document.querySelectorAll('.score-display').forEach(el => el.textContent = gameState.score);
+        }
+
+        // ==========================================
+        // END GAME
+        // ==========================================
+        
+        function endGame(timeup = false) {
+            if (gameState.gameEnded) return;
+            gameState.gameEnded = true;
+            
+            if (gameState.syncInterval) clearInterval(gameState.syncInterval);
+            
+            // Final sync
+            const player = SERVER.getPlayers().find(p => p.id === gameState.playerId);
+            if (player) {
+                player.score = gameState.score;
+                player.finished = true;
+                player.finishTime = Date.now();
+                player.accuracy = gameState.totalAttempts > 0 ? 
+                    Math.round((gameState.correctAnswers / gameState.totalAttempts) * 100) : 0;
+                player.timeUsed = 45 * 60 * 1000 - (gameState.endTime - Date.now());
+                player.cheatUsed = gameState.cheatUsed;
+                SERVER.updatePlayer(player);
+            }
+            
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('final-screen').classList.add('active');
+            
+            // Calculate rating
+            const score = gameState.score;
+            let rating, result;
+            
+            if (score >= 9000) { rating = 'AAA'; result = { title: "Председател на борда", message: "Пълна победа!", color: "#0aff0a" }; }
+            else if (score >= 7000) { rating = 'AA'; result = { title: "Стратегически инвеститор", message: "Стабилна система!", color: "#0affc2" }; }
+            else if (score >= 5000) { rating = 'BBB'; result = { title: "Пазарен анализатор", message: "Успех с белези!", color: "#00f3ff" }; }
+            else if (score >= 3000) { rating = 'C'; result = { title: "Спекулант", message: "Оцеля на ръба!", color: "#ffaa00" }; }
+            else { rating = 'D'; result = { title: "Банкрутирал хакер", message: "Протоколът спрян, но на каква цена?", color: "#ff003c" }; }
+            
+            document.getElementById('final-rating').textContent = rating;
+            document.getElementById('final-rating').style.color = result.color;
+            document.getElementById('final-title').textContent = result.title;
+            document.getElementById('final-title').style.color = result.color;
+            document.getElementById('final-title').style.borderColor = result.color;
+            document.getElementById('final-message').textContent = result.message;
+            document.getElementById('final-message').style.borderColor = result.color;
+            
+            document.getElementById('final-score').textContent = score;
+            document.getElementById('final-score').style.color = result.color;
+            
+            const used = Math.floor((45 * 60 * 1000 - Math.max(0, gameState.endTime - Date.now())) / 1000);
+            const m = Math.floor(used / 60);
+            const s = used % 60;
+            document.getElementById('final-time').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+            
+            const acc = gameState.totalAttempts > 0 ? 
+                Math.round((gameState.correctAnswers / gameState.totalAttempts) * 100) : 0;
+            document.getElementById('final-accuracy').textContent = acc + '%';
+            document.getElementById('final-streak').textContent = gameState.maxStreak;
+            
+            // Calculate rank
+            setTimeout(() => {
+                const all = SERVER.getPlayers().filter(p => p.finished).sort((a, b) => b.score - a.score);
+                const rank = all.findIndex(p => p.id === gameState.playerId) + 1;
+                document.getElementById('final-rank').textContent = rank > 0 ? `Място в класа: ${rank} от ${all.length}` : 'Класирането се обновява...';
+            }, 500);
+        }
+
+        // Event Listeners
+        document.getElementById('cheat-code').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') checkCheatCode();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeCheatModal();
+                closeKeyDisplay();
+            }
+        });
+
+        // Prevent double-tap zoom
+        let lastTouchEnd = 0;
+        document.addEventListener('touchend', (e) => {
+            const now = Date.now();
+            if (now - lastTouchEnd <= 300) e.preventDefault();
+            lastTouchEnd = now;
+        }, false);
+
+        // Init
+        init();
+    </script>
+</body>
+</html>
